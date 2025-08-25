@@ -1,0 +1,129 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  //output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==============================
+// MODELO DE USUARIO
+// ==============================
+model Usuario {
+  id               Int        @id @default(autoincrement())
+  nombre           String
+  apellido         String
+  direccion        String?    @db.VarChar(255)
+  celular          String?    @db.VarChar(20)
+  email            String     @unique
+  password         String
+  status           Boolean    @default(true)
+  token            String?    @db.VarChar(255)
+  confirmEmail     Boolean    @default(false)
+  rol              Rol        @default(CLIENTE)
+  twoFactorEnabled Boolean    @default(false)
+  twoFactorCode    String?    @db.VarChar(255)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  // Relaciones
+  permisos         Permiso[]
+  equipos          Equipo[]
+}
+
+// ==============================
+// MODELO RECEPCION
+// ==============================
+model Recepcion {
+  id               Int       @id @default(autoincrement())
+  nombre           String
+  apellido         String
+  direccion        String?   @db.VarChar(255)
+  celular          String?   @db.VarChar(20)
+  email            String    @unique
+  password         String
+  status           Boolean   @default(true)
+  token            String?   @db.VarChar(255)
+  confirmEmail     Boolean   @default(false)
+  rol              Rol       @default(RECEPCION)
+  twoFactorEnabled Boolean   @default(false)
+  twoFactorCode    String?   @db.VarChar(255)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+// ==============================
+// MODELO EQUIPO
+// ==============================
+model Equipo {
+  id           Int        @id @default(autoincrement())
+  clienteId    Int
+  cliente      Usuario    @relation(fields: [clienteId], references: [id])
+  descripcion  String
+  numeroSerie  String
+  fechaIngreso DateTime   @default(now())
+  numeroOrden  String     @unique
+  estado       Estado     @default(INGRESADO)
+
+  // Relaciones
+  documentos   Documento[]
+  imagenes     Imagen[]
+}
+
+// ==============================
+// MODELOS AUXILIARES
+// ==============================
+model Permiso {
+  id        Int      @id @default(autoincrement())
+  tipo      PermisoTipo
+  usuarioId Int
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+}
+
+model Documento {
+  id       Int     @id @default(autoincrement())
+  url      String
+  equipoId Int
+  equipo   Equipo  @relation(fields: [equipoId], references: [id])
+}
+
+model Imagen {
+  id       Int     @id @default(autoincrement())
+  url      String
+  equipoId Int
+  equipo   Equipo  @relation(fields: [equipoId], references: [id])
+}
+
+// ==============================
+// ENUMS
+// ==============================
+enum Rol {
+  GERENTE
+  RECEPCION
+  TECNICO
+  VENTAS
+  CLIENTE
+}
+
+enum PermisoTipo {
+  GESTIONAR_USUARIOS
+  VER_REPORTES
+  APROBAR_PROCESOS
+  REGISTRAR_EQUIPOS
+  DIAGNOSTICAR
+  GENERAR_PROFORMAS
+  CONSULTAR_ESTADO
+}
+
+enum Estado {
+  INGRESADO
+  EN_REVISION
+}
